@@ -48,7 +48,7 @@ class ChatBot:
         
         print()
         self.messages.append({'role': 'assistant', 'content': response_text })
-
+        self.trim_messages()
 
     def chat(self):
         encoding = tiktoken.get_encoding('cl100k_base')
@@ -71,11 +71,24 @@ class ChatBot:
             print(message) 
             
         print(self.total_tokens)      
-                
+    
+    def trim_messages(self, max_number = 4):
+        if len(self.messages) < max_number:
+            return
+        
+        system_messages = [m for m in self.messages if m['role'] == 'system']
+        other_messages = [m for m in self.messages if m['role'] != 'system']
+        
+        trimed_messages = other_messages[-max_number:]
+        self.messages = [*system_messages, *trimed_messages]
+        
+        
+        
+           
 def main():
     bot = ChatBot()
     bot.chat()
-    # bot.report()
+    bot.report()
 
 
 if __name__ == '__main__':
