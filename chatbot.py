@@ -10,16 +10,20 @@ llm = OpenAI(
     
 )
 
+messages = []
+
 def bot(message):
+    messages.append({'role': 'user', 'content': message })
+    
     response = llm.chat.completions.create(
         model = "openai/gpt-oss-120b",
-        messages =[
-            {'role': 'user', 'content': message }
-        ],
+        messages = messages,
         temperature = 0.7,
         max_tokens = 100
     )
-    return response.choices[0].message.content
+    response_text = response.choices[0].message.content
+    messages.append({'role': 'assistant', 'content': response_text })
+    return response_text
 
 
 def chat():
@@ -36,6 +40,7 @@ def chat():
             
 def main():
     chat()
+    print(messages)
 
 
 if __name__ == '__main__':
