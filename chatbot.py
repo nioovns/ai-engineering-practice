@@ -10,7 +10,14 @@ llm = OpenAI(
     
 )
 
-messages = []
+messages = [
+    {'role': 'system', 'content':''' 
+        you are a helpful assistant. 
+        your name is nikooBot. 
+        introduce yourself in the first response. 
+        give short answers
+        '''}
+]
 
 def bot(message):
     messages.append({'role': 'user', 'content': message })
