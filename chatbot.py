@@ -30,13 +30,24 @@ class ChatBot:
             model = "openai/gpt-oss-120b",
             messages = self.messages,
             temperature = 0.7,
-            max_tokens = 100
+            max_tokens = 100,
+            stream = True
         )
-        response_text = response.choices[0].message.content
-        self.messages.append({'role': 'assistant', 'content': response_text })
         
-        self.total_tokens = self.total_tokens + response.usage.total_tokens
-        return response_text
+        response_text = ''
+        for chunk in response:
+            
+            if chunk.choices:
+                delta = chunk.choices[0].delta.content
+                if delta:
+                    print(delta, end='', flush= True)
+                    response_text += delta
+                    
+            if chunk.usage:
+                self.total_tokens = self.total_tokens + chunk.usage.total_tokens
+        
+        print()
+        self.messages.append({'role': 'assistant', 'content': response_text })
 
 
     def chat(self):
@@ -53,8 +64,7 @@ class ChatBot:
                 print("try shorter prompt!")
                 continue
             
-            bot_answer = self.bot(user_input)
-            print(bot_answer)
+            self.bot(user_input)
 
     def report(self):
         for message in self.messages:
@@ -65,7 +75,7 @@ class ChatBot:
 def main():
     bot = ChatBot()
     bot.chat()
-    bot.report()
+    # bot.report()
 
 
 if __name__ == '__main__':
