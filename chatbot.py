@@ -22,6 +22,7 @@ class ChatBot:
         ]
 
         self.total_tokens = 0
+        self.iteration = 0
 
     def bot(self, message):
         self.messages.append({'role': 'user', 'content': message })
@@ -30,7 +31,6 @@ class ChatBot:
             model = "openai/gpt-oss-120b",
             messages = self.messages,
             temperature = 0.7,
-            max_tokens = 100,
             stream = True
         )
         
@@ -48,7 +48,7 @@ class ChatBot:
         
         print()
         self.messages.append({'role': 'assistant', 'content': response_text })
-        self.trim_messages()
+        self.summarize_messages()
 
     def chat(self):
         encoding = tiktoken.get_encoding('cl100k_base')
@@ -64,6 +64,11 @@ class ChatBot:
                 print("try shorter prompt!")
                 continue
             
+            if self.total_tokens > 10_000:
+                print("you reached the limit! try again tomorrow")
+                break
+            
+            self.iteration += 1
             self.bot(user_input)
 
     def report(self):
@@ -79,9 +84,35 @@ class ChatBot:
         system_messages = [m for m in self.messages if m['role'] == 'system']
         other_messages = [m for m in self.messages if m['role'] != 'system']
         
-        trimed_messages = other_messages[-max_number:]
-        self.messages = [*system_messages, *trimed_messages]
+        trimmed_messages = other_messages[-max_number:]
+        self.messages = [*system_messages, *trimmed_messages]
         
+    def summarize_messages(self):
+        if self.iteration % 5 != 0:
+            return
+        
+        system_messages = [m for m in self.messages if m['role'] == 'system']
+        other_messages = [m for m in self.messages if m['role'] != 'system']
+                    
+        early_messages, last_messages = (other_messages[0:5], other_messages[5:])
+        response = self.llm.chat.completions.create(
+            model="openai/gpt-oss-120b",
+            temperature=0.5,
+            messages=[
+                {
+                    'role': 'system',
+                    'content': "Summarize these messages concisely, keeping key facts and information."
+                },
+                *early_messages
+            ]
+        )
+        
+        summary_message = {
+            'role': 'system', 'content': f'this is the summary of 5 early messages: {response.choices[0].message.content}'
+        }
+        
+        self.messages = [*system_messages, summary_message, *last_messages]
+        print("done")
         
         
            
