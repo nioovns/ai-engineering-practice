@@ -86,34 +86,53 @@ class ChatBot:
         
         trimmed_messages = other_messages[-max_number:]
         self.messages = [*system_messages, *trimmed_messages]
-        
-    def summarize_messages(self):
-        if self.iteration % 5 != 0:
-            return
-        
+    
+    def count_tokens(self, messages):
+        encoding = tiktoken.get_encoding('cl100k_base')
+
+        total = 0
+        for message in messages:
+            total += len(encoding.encode(message['content']))
+
+        return total  
+          
+    def summarize_messages(self, max_tokens=2000):
         system_messages = [m for m in self.messages if m['role'] == 'system']
         other_messages = [m for m in self.messages if m['role'] != 'system']
-                    
-        early_messages, last_messages = (other_messages[0:5], other_messages[5:])
+
+        if self.count_tokens(other_messages) <= max_tokens:
+            return
+
+        early_messages = other_messages[:-10]
+        last_messages = other_messages[-10:]
+
+        if not early_messages:
+            return
+
         response = self.llm.chat.completions.create(
             model="openai/gpt-oss-120b",
             temperature=0.5,
             messages=[
                 {
                     'role': 'system',
-                    'content': "Summarize these messages concisely, keeping key facts and information."
+                    'content': 'Summarize these messages concisely, keeping key facts and information.'
                 },
                 *early_messages
             ]
         )
-        
+
         summary_message = {
-            'role': 'system', 'content': f'this is the summary of 5 early messages: {response.choices[0].message.content}'
+            'role': 'system',
+            'content': f'Conversation summary: {response.choices[0].message.content}'
         }
-        
-        self.messages = [*system_messages, summary_message, *last_messages]
-        print("done")
-        
+
+        self.messages = [
+            *system_messages,
+            summary_message,
+            *last_messages
+        ]
+
+        print("summarized!")        
         
            
 def main():
