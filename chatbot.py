@@ -15,14 +15,27 @@ def bot(message):
         model = "openai/gpt-oss-120b",
         messages =[
             {'role': 'user', 'content': message }
-        ]
+        ],
+        temperature = 0.7,
+        max_tokens = 100
     )
     return response.choices[0].message.content
 
+
+def chat():
+    while True:
+        user_input = input("ask anything (enter \"q\" to leave): ").strip().lower()
+        
+        if user_input == "q":
+            print("see you later! ")
+            break
+        
+        bot_answer = bot(user_input)
+        print(bot_answer)
+        
+            
 def main():
-    user_input = input("ask anything: ")
-    bot_answer = bot(user_input)
-    print(bot_answer)
+    chat()
 
 
 if __name__ == '__main__':
