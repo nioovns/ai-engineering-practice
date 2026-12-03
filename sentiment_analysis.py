@@ -1,43 +1,35 @@
 import dotenv
 import os
 from openai import OpenAI
+from transformers import pipeline
+
 dotenv.load_dotenv()
 
 class Analysis:
     def __init__(self):
-        self.llm = OpenAI(
-            api_key = os.getenv("GROQ_API_KEY"),
-            base_url = "https://api.groq.com/openai/v1"
-            
-        )
-
-        self.messages = [
-            {'role': 'system', 'content':''' 
-                classify the sentiment of the text as positive, negative or neutral.
-                '''},
-            {'role': 'user', 'content':'I loved this movie'},
-            {'role': 'assistant', 'content':'positive'},
-            {'role': 'user', 'content':'it was terrible'},
-            {'role': 'assistant', 'content':'negative'},
-            {'role': 'user', 'content':'I have no idea'},
-            {'role': 'assistant', 'content':'neutral'},
-        ]
+        self.classifier = pipeline("zero-shot-classification", model="typeform/distilbert-base-uncased-mnli")
         
     def sentiment_analysis(self, text):
-        response = self.llm.chat.completions.create(
-            model = "openai/gpt-oss-120b",
-            messages = [
-                *self.messages,
-                {'role': 'user', 'content': text}
-                ],
-            temperature = 0.1,
-        )
-        return response.choices[0].message.content
+        labels = ['positive', 'negative', 'neutral']
+        result = self.classifier(text, candidate_labels= labels)
+        return result
+
+    def chat(self):
+        while True:
+            user_input = input("ask anything (enter \"q\" to leave): ").strip().lower()
+            
+            if user_input == "q":
+                print("see you later! ")
+                break
+            
+            sentiment = self.sentiment_analysis(user_input)
+            print(sentiment['labels'])
+            print(sentiment['scores'])
+
     
 def main():
     ana = Analysis() 
-    sent = ana.sentiment_analysis("hated this movie omg! ")
-    print(sent)
+    ana.chat()
 
 
 if __name__ == '__main__':
