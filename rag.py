@@ -48,10 +48,23 @@ def main():
     ids = generate_id(chunks)
     vectorstore.add_documents(chunks, ids=ids)
 
-    all_docs = vectorstore.get()
-    print(len(all_docs['documents']))
-    print(all_docs['documents'][0])
+    while True:
+        user_input = input(
+            'Ask something (type "q" to terminate): ').strip().lower()
 
+        if user_input == 'q':
+            print('Good Luck')
+            break
+
+        retrieved_chunks = vectorstore.similarity_search_with_score(
+            user_input, k=3)
+        
+        for i, chunk in enumerate(retrieved_chunks):
+            print(f'___chunk {i}__\n')
+            print(f'___score {chunk[1]: .3f}__\n')
+            print(f'___chunk {i}__\n')
+            print(f'___metadata: source:{chunk[0].metadata['source']} - page: {chunk[0].metadata['page']}__\n\n')
+            print(chunk[0].page_content[0: 300])
 if __name__ == '__main__':
     main()
     
