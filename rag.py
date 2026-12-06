@@ -2,13 +2,19 @@ from pypdf import PdfReader
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
-
+from langchain_chroma import  Chroma
 
 model = HuggingFaceEmbeddings(
     model_name="sentence-transformers/all-MiniLM-L6-v2",
     encode_kwargs={'normalize_embeddings': True}
 )
 
+vectorstore = Chroma(
+    collection_name = 'medical_data',
+    embedding_function = model,
+    persist_directory = './chroma',
+    collection_metadata = {'hsnw:space': 'cosine'}
+)
 def read_pdf_file(file_name):
     reader = PdfReader(file_name)
     
@@ -32,11 +38,10 @@ def main():
     )
     
     chunks = splitter.split_documents(docs)
-    text = [chunk.page_content for chunk in chunks]
-    vectors = model.embed_documents(text)
-    
-    print(len(vectors))
-    print(vectors[0])
+    vectorstore.add_documents(chunks)
+    all_docs = vectorstore.get()
+    print(len(all_docs['documents']))
+    print(all_docs['documents'][0])
 
 if __name__ == '__main__':
     main()
